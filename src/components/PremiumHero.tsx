@@ -9,6 +9,7 @@ import VisionUnikLogo from './ui/VisionUnikLogo'
 import HeroVisual from './HeroVisual'
 import ContactActions from './ContactActions'
 import { EASE } from './ui/Reveal'
+import { isLite } from '../lib/device'
 
 /** Word-by-word masked reveal. */
 function RevealWords({ text, className, delay = 0 }: { text: string; className?: string; delay?: number }) {
@@ -44,8 +45,8 @@ export default function PremiumHero({ onShare }: { onShare: () => void }) {
       {/* Backdrop: deep ink, drifting gold aurora, engineered grid, horizon glow */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(130%_75%_at_50%_0%,var(--color-navy)_0%,transparent_72%)]" />
-        <div className="absolute -top-32 -left-40 h-[480px] w-[560px] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-royal)_45%,transparent),transparent)] blur-2xl motion-safe:animate-[aurora-a_18s_ease-in-out_infinite_alternate]" />
-        <div className="absolute -top-20 -right-48 h-[440px] w-[520px] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-accent)_24%,transparent),transparent)] blur-2xl motion-safe:animate-[aurora-b_22s_ease-in-out_infinite_alternate]" />
+        <div className={`absolute -top-32 -left-40 h-[480px] w-[560px] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-royal)_45%,transparent),transparent)] ${isLite ? '' : 'blur-2xl motion-safe:animate-[aurora-a_18s_ease-in-out_infinite_alternate]'}`} />
+        <div className={`absolute -top-20 -right-48 h-[440px] w-[520px] rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-accent)_24%,transparent),transparent)] ${isLite ? '' : 'blur-2xl motion-safe:animate-[aurora-b_22s_ease-in-out_infinite_alternate]'}`} />
         <div className="absolute top-[38%] left-1/2 h-[300px] w-[300px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-ice)_16%,transparent),transparent)]" />
         {/* Engineered grid, fading out from the centre */}
         <div className="absolute inset-0 opacity-[0.09] [background-image:linear-gradient(color-mix(in_srgb,var(--color-ice)_60%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--color-ice)_60%,transparent)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_50%_32%,black,transparent_68%)]" />
@@ -120,8 +121,9 @@ export default function PremiumHero({ onShare }: { onShare: () => void }) {
                   </m.span>
                 )}
                 <m.span
-                  initial={{ opacity: 0, y: '35%', filter: 'blur(10px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  // Lite: no blur — animating a filter on large text repaints it every frame on Android.
+                  initial={isLite ? { opacity: 0, y: '35%' } : { opacity: 0, y: '35%', filter: 'blur(10px)' }}
+                  animate={isLite ? { opacity: 1, y: 0 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
                   transition={{ duration: 1.2, ease: EASE, delay: 0.1 }}
                   className="mt-1 block pb-1"
                 >

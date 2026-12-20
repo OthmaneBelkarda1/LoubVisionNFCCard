@@ -23,6 +23,8 @@ export interface GlassesSceneProps {
   onReady?: () => void
   /** Deterministic still frame (used to render the poster image). */
   still?: boolean
+  /** Lighter shaders and resolution for Android GPUs (see lib/device.ts). */
+  lite?: boolean
 }
 
 const isSmallScreen = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
@@ -290,7 +292,7 @@ function useShadowTexture() {
 /** Fold angle of a temple: 0 open, 1 folded behind the lenses. */
 const FOLD_MAX = Math.PI / 2 - 0.06
 
-function Glasses({ pointer, reducedMotion, colors, onReady, still }: Omit<GlassesSceneProps, 'active'>) {
+function Glasses({ pointer, reducedMotion, colors, onReady, still, lite }: Omit<GlassesSceneProps, 'active'>) {
   const group = useRef<THREE.Group>(null)
   const temples = useRef<(THREE.Group | null)[]>([])
   const shadow = useRef<THREE.Mesh>(null)
@@ -350,14 +352,15 @@ function Glasses({ pointer, reducedMotion, colors, onReady, still }: Omit<Glasse
         opacity: 0.12,
         clearcoat: 1,
         clearcoatRoughness: 0,
-        iridescence: 1,
+        // Iridescence is the heaviest shader chunk: skipped on lite devices.
+        iridescence: lite ? 0 : 1,
         iridescenceIOR: 1.6,
         iridescenceThicknessRange: [180, 520],
         envMapIntensity: 3.2,
         side: THREE.DoubleSide,
         depthWrite: false,
       }),
-    [],
+    [lite],
   )
   const glint = useMemo(
     () => new THREE.MeshBasicMaterial({ map: glintTex, transparent: true, depthWrite: false, toneMapped: false }),
@@ -532,8 +535,8 @@ function FrameLoopController({ active }: { active: boolean }) {
 }
 
 export default function GlassesScene(props: GlassesSceneProps) {
-  const { active, colors, still } = props
-  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, isSmallScreen() ? 1.75 : 2))
+  const { active, colors, still, lite } = props
+  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, lite ? 1.5 : isSmallScreen() ? 1.75 : 2))
 
   return (
     <Canvas

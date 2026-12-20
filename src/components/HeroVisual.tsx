@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, ty
 import { useReducedMotion } from 'framer-motion'
 import business from '../config/business'
 import { hasWebGL } from '../lib/webgl'
+import { isLite } from '../lib/device'
 import { useInView } from '../hooks/useInView'
 import type { PointerState } from './three/GlassesScene'
 
@@ -97,8 +98,10 @@ export default function HeroVisual() {
   // shader compilation, environment baking) waits for the first interaction —
   // touch, scroll, mouse move — or a few idle seconds. Contact actions are never
   // competing with the 3D scene for the main thread during page load.
+  // Lite (Android): compiling the shaders freezes the phone for seconds, so the
+  // scene loads only when the glasses themselves are tapped (see spin below).
   useEffect(() => {
-    if (!enabled || !hasWebGL()) return
+    if (!enabled || isLite || !hasWebGL()) return
     const events = ['pointerdown', 'pointermove', 'touchstart', 'wheel', 'scroll', 'keydown'] as const
     let idleId: number | undefined
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200))
@@ -145,6 +148,8 @@ export default function HeroVisual() {
   const onReady = useCallback(() => setReady(true), [])
   // Tap: the glasses fold their temples and spin, then open again.
   const spin = () => {
+    // The tap is recorded below and replayed by the scene once it has loaded.
+    if (isLite && enabled && hasWebGL()) setMount(true)
     if (reducedMotion) return
     pointer.current.spin += 2.6
     pointer.current.taps += 1
@@ -157,7 +162,7 @@ export default function HeroVisual() {
     <div ref={stage} className="relative mx-auto aspect-square w-[min(100%,460px,42svh)] lg:w-full lg:max-w-[560px]" onPointerDown={spin}>
       {/* Futuristic stage: halo, light beam, holographic pedestal, particles, HUD */}
       <div aria-hidden className="pointer-events-none absolute inset-0 [perspective:900px]">
-        <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle_at_50%_45%,color-mix(in_srgb,var(--color-accent)_42%,transparent),color-mix(in_srgb,var(--color-royal)_18%,transparent)_45%,transparent_66%)] blur-2xl" />
+        <div className={`absolute inset-[8%] rounded-full bg-[radial-gradient(circle_at_50%_45%,color-mix(in_srgb,var(--color-accent)_42%,transparent),color-mix(in_srgb,var(--color-royal)_18%,transparent)_45%,transparent_66%)] ${isLite ? '' : 'blur-2xl'}`} />
         <div className="absolute top-[10%] left-1/2 h-[72%] w-[62%] -translate-x-1/2 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-ice)_22%,transparent),transparent_80%)] opacity-70 [clip-path:polygon(24%_100%,76%_100%,100%_0,0_0)]" />
         {/* Pedestal: square rings tilted into ellipses */}
         <div className="absolute top-[77%] left-1/2 aspect-square w-[84%] [transform:translate(-50%,-50%)_rotateX(76deg)]">
@@ -207,6 +212,7 @@ export default function HeroVisual() {
                 pointer={pointer}
                 active={visible}
                 reducedMotion={reducedMotion}
+                lite={isLite}
                 onReady={onReady}
                 colors={{
                   material: business.hero.materialColor,
@@ -219,7 +225,7 @@ export default function HeroVisual() {
         </div>
       )}
       {/* Scan line passing over the model */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-[14%] top-[6%] bottom-[16%] overflow-hidden mix-blend-screen">
+      <div aria-hidden className={`pointer-events-none absolute inset-x-[14%] top-[6%] bottom-[16%] overflow-hidden ${isLite ? '' : 'mix-blend-screen'}`}>
         <div className="h-[9%] w-full bg-[linear-gradient(180deg,transparent_0%,color-mix(in_srgb,var(--color-ice)_7%,transparent)_80%,color-mix(in_srgb,var(--color-ice)_55%,transparent)_97%,transparent_100%)] opacity-0 [mask-image:linear-gradient(90deg,transparent,black_20%,black_80%,transparent)] motion-safe:animate-[scan_7s_ease-in-out_2s_infinite]" />
       </div>
     </div>

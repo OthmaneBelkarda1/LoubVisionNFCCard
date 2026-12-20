@@ -120,6 +120,21 @@
   }
 }
 
+/*
+ * Lite rendering (Android, low-memory devices — see src/lib/device.ts).
+ * The noise grain is blended over the whole hero and re-composited on every
+ * animation frame; backdrop-filter re-blurs what is behind it on each scroll
+ * frame. Both are cheap on iPhones and very costly on Android GPUs.
+ */
+.lite .grain::after {
+  display: none;
+}
+.lite .glass-dark,
+.lite [class*='backdrop-blur'] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 @utility pb-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
